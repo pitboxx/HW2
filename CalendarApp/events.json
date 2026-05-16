@@ -1,0 +1,47 @@
+[
+  {
+    "id": "97becca7-cf2d-44f4-a421-4bbb23cb661b",
+    "title": "Morning Standup",
+    "description": "Daily team meeting",
+    "cronExpression": "0 9 * * *",
+    "lastTriggered": null,
+    "createdAt": "2026-05-16T16:29:21.1313902Z",
+    "isActive": true
+  },
+  {
+    "id": "4ce607ef-d930-4a98-af1e-791ccdf1fee1",
+    "title": "Test Notification",
+    "description": "Test event that triggers every 5 minutes",
+    "cronExpression": "*/5 * * * *",
+    "lastTriggered": "2026-05-16T16:35:00.403783Z",
+    "createdAt": "2026-05-16T16:29:21.1680227Z",
+    "isActive": true
+  },
+  {
+    "id": "0409ac15-7c92-43ad-998e-51a7078b2bcb",
+    "title": "Weekly Planning",
+    "description": "Weekly planning meeting",
+    "cronExpression": "0 10 * * 1",
+    "lastTriggered": null,
+    "createdAt": "2026-05-16T16:29:21.1806231Z",
+    "isActive": true
+  },
+  {
+    "id": "dd4f4451-b66b-4dfe-83ba-06950b2ed7c5",
+    "title": "Monthly Report",
+    "description": "Generate monthly report",
+    "cronExpression": "0 8 1 * *",
+    "lastTriggered": null,
+    "createdAt": "2026-05-16T16:29:21.1863446Z",
+    "isActive": true
+  },
+  {
+    "id": "5834c2f6-c038-4694-b3f7-8871ba92aece",
+    "title": "New",
+    "description": "New",
+    "cronExpression": "*/5 * * * *",
+    "lastTriggered": "2026-05-16T16:35:00.42207Z",
+    "createdAt": "2026-05-16T16:33:25.4867863Z",
+    "isActive": true
+  }
+]
