@@ -1,0 +1,205 @@
+# Сценарий покрытия модуля тестами в CalendarApp
+# SourceCraft Code Assistant - Пример сценария
+# Версия: 1.0
+# Дата: 2026-05-17
+
+scenario:
+  id: "scenario-test-coverage-001"
+  name: "Добавление модульных тестов для EventStorage"
+  description: "Пример создания модульных тестов для класса EventStorage с соблюдением правил проекта и документированием допущений"
+  context:
+    project: "CalendarApp"
+    current_state: "Класс EventStorage не имеет модульных тестов, что затрудняет рефакторинг и проверку корректности"
+    goal: "Создать проект тестов и добавить модульные тесты для основных методов EventStorage (SaveEvent, GetAllEvents, RemoveEvent)"
+  
+  steps:
+    - step: 1
+      action: "Анализ зависимостей и требований"
+      description: "Определить необходимые инструменты тестирования и структуру тестового проекта"
+      checkpoints:
+        - "Проверить, что в проекте не используется конкретный фреймворк тестирования (xUnit/NUnit/MSTest)"
+        - "Определить, что тесты не должны модифицировать защищённую логику (Program.cs)"
+        - "Убедиться, что тесты будут изолированы от реального файла events.json (использовать временные файлы)"
+    
+    - step: 2
+      action: "Документирование допущений"
+      description: "Создать раздел допущений согласно assumption-001"
+      template: |
+        ## Допущения при реализации
+        
+        ### Допущение: Выбор фреймворка тестирования
+        - **Контекст**: Создание тестового проекта для CalendarApp
+        - **Содержание**: Будет использоваться xUnit как наиболее распространённый фреймворк для .NET
+        - **Обоснование**: xUnit имеет простой синтаксис, хорошую интеграцию с .NET и поддерживается сообществом
+        - **Альтернативы**: NUnit (более зрелый), MSTest (интегрирован с Visual Studio)
+        
+        ### Допущение: Изоляция тестовых данных
+        - **Контекст**: Тестирование методов работы с файловой системой в EventStorage
+        - **Содержание**: Каждый тест будет использовать временный файл в папке Temp, который удаляется после выполнения
+        - **Обоснование**: Изоляция тестов предотвращает влияние одного теста на другой и не затрагивает production-данные
+        - **Альтернативы**: Mock файловой системы (более сложная настройка), использование in-memory хранилища
+        
+        ### Допущение: Структура тестового проекта
+        - **Контекст**: Организация тестов в отдельном проекте
+        - **Содержание**: Тестовый проект будет называться CalendarApp.Tests и размещаться в папке Tests на том же уровне, что и основной проект
+        - **Обоснование**: Разделение production и test кода соответствует best practices .NET
+        - **Альтернативы**: Тесты в том же проекте (не рекомендуется), отдельное решение
+    
+    - step: 3
+      action: "Создание тестового проекта"
+      description: "Добавить новый проект тестов в решение"
+      code_examples:
+        - location: "Командная строка"
+          command: "dotnet new xunit -n CalendarApp.Tests"
+        - location: "CalendarApp.Tests/CalendarApp.Tests.csproj"
+          implementation: |
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net10.0</TargetFramework>
+                <ImplicitUsings>enable</ImplicitUsings>
+                <Nullable>enable</Nullable>
+                <IsPackable>false</IsPackable>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+                <PackageReference Include="xunit" Version="2.9.2" />
+                <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+                <PackageReference Include="coverlet.collector" Version="6.0.2" />
+              </ItemGroup>
+              <ItemGroup>
+                <ProjectReference Include="..\CalendarApp\CalendarApp.csproj" />
+              </ItemGroup>
+            </Project>
+    
+    - step: 4
+      action: "Реализация тестов для EventStorage"
+      description: "Создать класс EventStorageTests с тестами основных методов"
+      code_examples:
+        - location: "CalendarApp.Tests/Storage/EventStorageTests.cs"
+          implementation: |
+            using CalendarApp.Models;
+            using CalendarApp.Storage;
+            using Xunit;
+            using System.IO;
+            using System.Threading.Tasks;
+            
+            namespace CalendarApp.Tests.Storage
+            {
+                public class EventStorageTests
+                {
+                    private string GetTempFilePath()
+                    {
+                        return Path.Combine(Path.GetTempPath(), $"test_events_{Guid.NewGuid()}.json");
+                    }
+                    
+                    [Fact]
+                    public async Task SaveEvent_ShouldAddEventToFile()
+                    {
+                        // Arrange
+                        var tempFile = GetTempFilePath();
+                        var storage = new EventStorage(tempFile);
+                        var newEvent = new CalendarEvent
+                        {
+                            Id = Guid.NewGuid(),
+                            Title = "Test Event",
+                            Description = "Test Description",
+                            CronExpression = "0 0 * * *"
+                        };
+                        
+                        // Act
+                        await storage.SaveEvent(newEvent);
+                        var allEvents = await storage.GetAllEvents();
+                        
+                        // Assert
+                        Assert.Single(allEvents);
+                        Assert.Equal(newEvent.Id, allEvents[0].Id);
+                        Assert.Equal(newEvent.Title, allEvents[0].Title);
+                        
+                        // Cleanup
+                        File.Delete(tempFile);
+                    }
+                    
+                    [Fact]
+                    public async Task GetAllEvents_ShouldReturnEmptyList_WhenFileDoesNotExist()
+                    {
+                        // Arrange
+                        var tempFile = GetTempFilePath();
+                        var storage = new EventStorage(tempFile);
+                        
+                        // Act
+                        var events = await storage.GetAllEvents();
+                        
+                        // Assert
+                        Assert.Empty(events);
+                        
+                        // Cleanup
+                        if (File.Exists(tempFile))
+                            File.Delete(tempFile);
+                    }
+                    
+                    [Fact]
+                    public async Task RemoveEvent_ShouldDeleteEventFromFile()
+                    {
+                        // Arrange
+                        var tempFile = GetTempFilePath();
+                        var storage = new EventStorage(tempFile);
+                        var event1 = new CalendarEvent { Id = Guid.NewGuid(), Title = "Event 1", CronExpression = "0 0 * * *" };
+                        var event2 = new CalendarEvent { Id = Guid.NewGuid(), Title = "Event 2", CronExpression = "0 12 * * *" };
+                        
+                        await storage.SaveEvent(event1);
+                        await storage.SaveEvent(event2);
+                        
+                        // Act
+                        var removed = await storage.RemoveEvent(event1.Id);
+                        var remainingEvents = await storage.GetAllEvents();
+                        
+                        // Assert
+                        Assert.True(removed);
+                        Assert.Single(remainingEvents);
+                        Assert.Equal(event2.Id, remainingEvents[0].Id);
+                        
+                        // Cleanup
+                        File.Delete(tempFile);
+                    }
+                    
+                    [Fact]
+                    public async Task RemoveEvent_ShouldReturnFalse_WhenEventNotFound()
+                    {
+                        // Arrange
+                        var tempFile = GetTempFilePath();
+                        var storage = new EventStorage(tempFile);
+                        var nonExistentId = Guid.NewGuid();
+                        
+                        // Act
+                        var removed = await storage.RemoveEvent(nonExistentId);
+                        
+                        // Assert
+                        Assert.False(removed);
+                        
+                        // Cleanup
+                        if (File.Exists(tempFile))
+                            File.Delete(tempFile);
+                    }
+                }
+            }
+    
+    - step: 5
+      action: "Проверка на соответствие правилам"
+      description: "Убедиться, что тесты не нарушают защищённую логику и соответствуют требованиям"
+      validation:
+        - "Проверить, что тесты не модифицируют файл events.json в основном проекте"
+        - "Убедиться, что тесты не изменяют защищённые компоненты (Program.cs, инициализация сервисов)"
+        - "Проверить, что каждый тест изолирован и не зависит от состояния других тестов"
+        - "Убедиться, что допущения задокументированы"
+  
+  expected_outcome:
+    - "Создан тестовый проект CalendarApp.Tests с зависимостью от основного проекта"
+    - "Реализованы модульные тесты для основных методов EventStorage"
+    - "Тесты проходят успешно и не влияют на production-данные"
+    - "Допущения задокументированы для будущего расширения тестового покрытия"
+  
+  rules_applied:
+    - "assumption-001: Обязательное раскрытие допущений"
+    - "assumption-002: Формат представления допущений"
+    - "assumption-004: Проверка допущений перед реализацией"
+    - "logic-protection-001: Защита текстового меню (тесты не затрагивают Program.cs)"

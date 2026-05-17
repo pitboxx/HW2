@@ -159,6 +159,51 @@ namespace CalendarApp.Services
             return result;
         }
         
+        // Вот сейчас я редактирую здесь! - Добавление метода обновления события
+        public async Task<bool> UpdateEventAsync(Guid eventId, string? newTitle = null, string? newDescription = null, string? newCronExpression = null, bool? newIsActive = null)
+        {
+            try
+            {
+                var events = await _storage.LoadEventsAsync();
+                var eventToUpdate = events.Find(e => e.Id == eventId);
+                
+                if (eventToUpdate == null)
+                {
+                    Console.WriteLine($"Event with ID {eventId} not found.");
+                    return false;
+                }
+                
+                // Validate new CRON expression if provided
+                if (newCronExpression != null && !_cronService.IsValidCronExpression(newCronExpression))
+                {
+                    Console.WriteLine("Invalid CRON expression. Update cancelled.");
+                    return false;
+                }
+                
+                // Update fields if new values provided
+                if (newTitle != null)
+                    eventToUpdate.Title = newTitle;
+                    
+                if (newDescription != null)
+                    eventToUpdate.Description = newDescription;
+                    
+                if (newCronExpression != null)
+                    eventToUpdate.CronExpression = newCronExpression;
+                    
+                if (newIsActive.HasValue)
+                    eventToUpdate.IsActive = newIsActive.Value;
+                
+                await _storage.UpdateEventAsync(eventToUpdate);
+                Console.WriteLine($"Event '{eventToUpdate.Title}' updated successfully.");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error updating event: {ex.Message}");
+                return false;
+            }
+        }
+        
         public void PrintEventDetails(CalendarEvent calendarEvent)
         {
             Console.WriteLine($"\n--- Event Details ---");

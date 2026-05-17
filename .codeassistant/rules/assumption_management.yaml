@@ -1,0 +1,112 @@
+# Правила управления допущениями для CalendarApp
+# SourceCraft Code Assistant Rules - Assumption Management
+# Версия: 1.0
+# Дата: 2026-05-16
+
+rules:
+  - id: "assumption-001"
+    name: "Обязательное раскрытие допущений"
+    description: "Требование документировать все допущения при реализации новых методов или изменении функциональности"
+    priority: "HIGH"
+    condition:
+      operation: "any_implementation"
+      triggers:
+        - "new_method_implementation"
+        - "existing_method_modification"
+        - "design_decision"
+        - "external_dependency_assumption"
+    action: "REQUIRE_DOCUMENTATION"
+    documentation_format:
+      required_sections:
+        - "ASSUMPTION_TITLE"
+        - "CONTEXT"
+        - "CONTENT"
+        - "RATIONALE"
+        - "ALTERNATIVES"
+      template: |
+        ## Допущения при реализации
+        
+        ### [ASSUMPTION_TITLE]
+        - **Контекст**: [CONTEXT]
+        - **Содержание**: [CONTENT]
+        - **Обоснование**: [RATIONALE]
+        - **Альтернативы**: [ALTERNATIVES]
+    validation:
+      - "Проверить наличие всех требуемых разделов"
+      - "Убедиться, что допущение чётко сформулировано"
+      - "Проверить обоснованность допущения"
+
+  - id: "assumption-002"
+    name: "Формат представления допущений"
+    description: "Стандартизированный формат для представления допущений в ответах"
+    priority: "MEDIUM"
+    condition:
+      response_type: "code_implementation"
+      contains_assumptions: true
+    action: "ENFORCE_FORMAT"
+    required_elements:
+      - "explicit_assumption_section"
+      - "numbered_assumptions"
+      - "structured_format"
+    example: |
+      ## Допущения при реализации
+      
+      1. **Допущение: Формат хранения событий**
+         - **Контекст**: Реализация метода сохранения событий в файл
+         - **Содержание**: Предполагается, что события будут храниться в формате JSON с кодировкой UTF-8
+         - **Обоснование**: JSON является стандартным форматом для .NET приложений
+         - **Альтернативы**: XML (более verbose), бинарная сериализация (менее читаема)
+
+  - id: "assumption-003"
+    name: "Типы допустимых допущений"
+    description: "Категории допущений, которые могут быть сделаны при разработке"
+    priority: "LOW"
+    condition:
+      assumption_type: "any"
+    action: "VALIDATE_CATEGORY"
+    allowed_categories:
+      - "data_format_assumptions"
+      - "external_dependency_behavior"
+      - "performance_expectations"
+      - "compatibility_assumptions"
+      - "user_behavior_patterns"
+    prohibited_categories:
+      - "assumptions_contradicting_existing_rules"
+      - "assumptions_changing_protected_logic"
+      - "untestable_assumptions"
+
+  - id: "assumption-004"
+    name: "Проверка допущений перед реализацией"
+    description: "Процесс проверки допущений перед внесением изменений в код"
+    priority: "MEDIUM"
+    condition:
+      workflow_stage: "pre_implementation"
+      has_assumptions: true
+    action: "REQUIRE_VALIDATION"
+    validation_steps:
+      - "Проверить, не противоречит ли допущение существующим правилам"
+      - "Оценить тестируемость допущения"
+      - "Рассмотреть альтернативные подходы"
+      - "Документировать процесс принятия решения"
+    checklist:
+      - "Допущение явно сформулировано?"
+      - "Контекст допущения понятен?"
+      - "Обоснование логично и аргументировано?"
+      - "Альтернативы рассмотрены?"
+      - "Допущение не нарушает защищённую логику?"
+
+  - id: "assumption-005"
+    name: "Документирование допущений в коде"
+    description: "Требования к комментированию кода, связанного с допущениями"
+    priority: "LOW"
+    condition:
+      code_contains: "implementation_based_on_assumption"
+    action: "REQUIRE_CODE_COMMENTS"
+    comment_requirements:
+      - "Ссылка на допущение в документации"
+      - "Пояснение связи между кодом и допущением"
+      - "Отметка временных решений на основе допущений"
+    example_comment: |
+      // Реализация основана на допущении: [Название допущения]
+      // Контекст: [Краткое описание контекста]
+      // См. документацию допущений для подробностей

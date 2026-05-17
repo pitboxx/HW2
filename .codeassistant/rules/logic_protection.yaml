@@ -1,0 +1,82 @@
+# Правила защиты логики приложения CalendarApp
+# SourceCraft Code Assistant Rules - Logic Protection
+# Версия: 1.0
+# Дата: 2026-05-16
+
+rules:
+  - id: "logic-protection-001"
+    name: "Защита текстового меню"
+    description: "Запрет на изменение логики текстового меню взаимодействия в Program.cs"
+    priority: "HIGHEST"
+    condition:
+      file: "CalendarApp/Program.cs"
+      operation: "any_modification"
+      target_components:
+        - "PrintMenu() method"
+        - "while (_running) loop"
+        - "switch (input) statement"
+        - "Menu option handlers (1-6, 0, help)"
+    action: "REJECT"
+    message: "Изменение защищённых компонентов текстового меню запрещено. Эти компоненты критичны для пользовательского взаимодействия."
+    exceptions:
+      - condition: "explicit_user_permission"
+        required: "explicit_confirmation"
+      - condition: "critical_security_fix"
+        documentation_required: true
+
+  - id: "logic-protection-002"
+    name: "Защита инициализации сервисов"
+    description: "Сохранение последовательности инициализации сервисов в методе Main()"
+    priority: "HIGH"
+    condition:
+      file: "CalendarApp/Program.cs"
+      operation: "modification"
+      target_code: |
+        _storage = new EventStorage();
+        _cronService = new CronService();
+        _calendarService = new CalendarService(_storage, _cronService);
+        _calendarService.StartChecking(10);
+    action: "WARN_AND_REQUIRE_APPROVAL"
+    message: "Изменение последовательности инициализации сервисов может нарушить работу приложения."
+    validation:
+      - "Проверить, что все четыре строки инициализации присутствуют"
+      - "Проверить порядок создания объектов"
+      - "Проверить параметр StartChecking(10)"
+
+  - id: "logic-protection-003"
+    name: "Защита формата вывода"
+    description: "Сохранение формата консольного вывода для пользовательского интерфейса"
+    priority: "MEDIUM"
+    condition:
+      file: "CalendarApp/Program.cs"
+      operation: "modification"
+      target_patterns:
+        - "Console.WriteLine.*===.*Menu.*==="
+        - "Console.WriteLine.*Select option:"
+        - "Console.Write.*Event title:"
+        - "Console.Write.*CRON expression:"
+    action: "WARN"
+    message: "Изменение формата вывода может ухудшить пользовательский опыт. Убедитесь, что изменения совместимы с существующим форматом."
+
+  - id: "logic-protection-004"
+    name: "Защита команд меню"
+    description: "Сохранение номеров команд и их функций в главном меню"
+    priority: "HIGH"
+    condition:
+      file: "CalendarApp/Program.cs"
+      operation: "modification"
+      command_mappings:
+        "1": "List all events"
+        "2": "Add new event"
+        "3": "Remove event"
+        "4": "View upcoming events"
+        "5": "Test CRON expression"
+        "6": "Add sample events"
+        "0": "Exit"
+        "help": "CRON expression examples"
+    action: "REJECT"
+    message: "Изменение номеров команд или их функций нарушит работу существующих пользователей."
+    allowed_modifications:
+      - "Добавление новых команд с новыми номерами"
+      - "Улучшение обработки ошибок для существующих команд"
+      - "Оптимизация кода без изменения поведения"

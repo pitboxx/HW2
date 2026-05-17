@@ -1,0 +1,201 @@
+# Сценарий рефакторинга без изменения поведения в CalendarApp
+# SourceCraft Code Assistant - Пример сценария
+# Версия: 1.0
+# Дата: 2026-05-17
+
+scenario:
+  id: "scenario-refactoring-001"
+  name: "Рефакторинг метода AddEvent в Program.cs для улучшения читаемости"
+  description: "Пример рефакторинга существующего метода без изменения его внешнего поведения, с соблюдением правил защиты логики и документированием допущений"
+  context:
+    project: "CalendarApp"
+    current_state: "Метод AddEvent() в Program.cs содержит смешанную логику ввода, валидации и сохранения, что затрудняет чтение и тестирование"
+    goal: "Выделить логику валидации CRON-выражения и создания события в отдельные методы, сохранив исходное поведение"
+  
+  steps:
+    - step: 1
+      action: "Анализ защищённой логики"
+      description: "Проверить, затрагивает ли рефакторинг защищённые компоненты (logic-protection-001, logic-protection-003)"
+      checkpoints:
+        - "Убедиться, что метод AddEvent() не является защищённым компонентом меню (не входит в target_components logic-protection-001)"
+        - "Проверить, что формат вывода (Console.Write.*Event title: и т.д.) сохраняется (logic-protection-003)"
+        - "Определить, что рефакторинг не изменяет последовательность инициализации сервисов (logic-protection-002)"
+    
+    - step: 2
+      action: "Документирование допущений"
+      description: "Создать раздел допущений согласно assumption-001"
+      template: |
+        ## Допущения при реализации
+        
+        ### Допущение: Сохранение пользовательского взаимодействия
+        - **Контекст**: Рефакторинг метода AddEvent() в Program.cs
+        - **Содержание**: Все сообщения для пользователя (приглашения к вводу, ошибки) останутся идентичными по содержанию и формату
+        - **Обоснование**: Пользовательский опыт не должен измениться после рефакторинга
+        - **Альтернативы**: Изменение текстов сообщений для улучшения ясности (требует согласования)
+        
+        ### Допущение: Поведение валидации CRON-выражений
+        - **Контекст**: Выделение логики валидации CRON-выражений в отдельный метод
+        - **Содержание**: Новая функция валидации будет возвращать те же ошибки в том же формате, что и исходный код
+        - **Обоснование**: Обеспечение обратной совместимости для существующих пользователей и тестов
+        - **Альтернативы**: Улучшение сообщений об ошибках (может сломать существующие интеграции)
+        
+        ### Допущение: Структура данных CalendarEvent
+        - **Контекст**: Создание объекта CalendarEvent в выделенном методе
+        - **Содержание**: Все поля объекта будут заполняться точно так же, как в исходном коде (Id, Title, Description, CronExpression, NextOccurrence)
+        - **Обоснование**: Сохранение совместимости с существующей логикой хранения и отображения событий
+        - **Альтернативы**: Изменение структуры данных (требует изменений в других частях приложения)
+    
+    - step: 3
+      action: "Анализ исходного кода"
+      description: "Изучить текущую реализацию метода AddEvent()"
+      code_example:
+        location: "CalendarApp/Program.cs (исходный метод AddEvent)"
+        implementation: |
+          private static async Task AddEvent()
+          {
+              Console.Write("Event title: ");
+              var title = Console.ReadLine();
+              if (string.IsNullOrWhiteSpace(title))
+              {
+                  Console.WriteLine("Title cannot be empty.");
+                  return;
+              }
+              
+              Console.Write("Event description (optional): ");
+              var description = Console.ReadLine();
+              
+              Console.Write("CRON expression (e.g., '0 0 * * *' for daily at midnight): ");
+              var cronExpression = Console.ReadLine();
+              if (string.IsNullOrWhiteSpace(cronExpression))
+              {
+                  Console.WriteLine("CRON expression cannot be empty.");
+                  return;
+              }
+              
+              // Validate CRON expression
+              if (!_cronService!.IsValidCronExpression(cronExpression))
+              {
+                  Console.WriteLine("Invalid CRON expression. Use 'help' for examples.");
+                  return;
+              }
+              
+              var newEvent = new CalendarEvent
+              {
+                  Id = Guid.NewGuid(),
+                  Title = title,
+                  Description = description ?? string.Empty,
+                  CronExpression = cronExpression
+              };
+              
+              // Calculate next occurrence
+              newEvent.NextOccurrence = _cronService.GetNextOccurrence(cronExpression);
+              
+              await _storage!.SaveEvent(newEvent);
+              Console.WriteLine($"Event '{title}' added successfully. Next occurrence: {newEvent.NextOccurrence:yyyy-MM-dd HH:mm}");
+          }
+    
+    - step: 4
+      action: "Рефакторинг: выделение методов"
+      description: "Создать вспомогательные методы ValidateCronExpression и CreateCalendarEvent"
+      code_examples:
+        - location: "CalendarApp/Program.cs (новые методы)"
+          implementation: |
+            private static bool ValidateCronExpression(string cronExpression, out string errorMessage)
+            {
+                errorMessage = string.Empty;
+                
+                if (string.IsNullOrWhiteSpace(cronExpression))
+                {
+                    errorMessage = "CRON expression cannot be empty.";
+                    return false;
+                }
+                
+                if (!_cronService!.IsValidCronExpression(cronExpression))
+                {
+                    errorMessage = "Invalid CRON expression. Use 'help' for examples.";
+                    return false;
+                }
+                
+                return true;
+            }
+            
+            private static CalendarEvent CreateCalendarEvent(string title, string description, string cronExpression)
+            {
+                var newEvent = new CalendarEvent
+                {
+                    Id = Guid.NewGuid(),
+                    Title = title,
+                    Description = description ?? string.Empty,
+                    CronExpression = cronExpression
+                };
+                
+                // Calculate next occurrence
+                newEvent.NextOccurrence = _cronService!.GetNextOccurrence(cronExpression);
+                
+                return newEvent;
+            }
+        - location: "CalendarApp/Program.cs (обновлённый метод AddEvent)"
+          implementation: |
+            private static async Task AddEvent()
+            {
+                Console.Write("Event title: ");
+                var title = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(title))
+                {
+                    Console.WriteLine("Title cannot be empty.");
+                    return;
+                }
+                
+                Console.Write("Event description (optional): ");
+                var description = Console.ReadLine();
+                
+                Console.Write("CRON expression (e.g., '0 0 * * *' for daily at midnight): ");
+                var cronExpression = Console.ReadLine();
+                
+                // Используем выделенный метод валидации
+                if (!ValidateCronExpression(cronExpression, out var errorMessage))
+                {
+                    Console.WriteLine(errorMessage);
+                    return;
+                }
+                
+                // Используем выделенный метод создания события
+                var newEvent = CreateCalendarEvent(title, description, cronExpression);
+                
+                await _storage!.SaveEvent(newEvent);
+                Console.WriteLine($"Event '{title}' added successfully. Next occurrence: {newEvent.NextOccurrence:yyyy-MM-dd HH:mm}");
+            }
+    
+    - step: 5
+      action: "Проверка сохранения поведения"
+      description: "Убедиться, что рефакторинг не изменил внешнее поведение метода"
+      validation:
+        - "Проверить, что все сообщения для пользователя идентичны (включая пробелы и пунктуацию)"
+        - "Убедиться, что валидация CRON-выражений работает точно так же"
+        - "Проверить, что создаваемые объекты CalendarEvent имеют те же значения полей"
+        - "Убедиться, что метод по-прежнему корректно обрабатывает пустые описания"
+        - "Проверить, что порядок вызовов Console.Write/Console.WriteLine не изменён"
+    
+    - step: 6
+      action: "Тестирование рефакторинга"
+      description: "Провести ручное тестирование или добавить модульные тесты для новых методов"
+      test_cases:
+        - "Ввод корректного CRON-выражения: должно создаваться событие"
+        - "Ввод пустого CRON-выражения: должна выводиться ошибка 'CRON expression cannot be empty.'"
+        - "Ввод некорректного CRON-выражения: должна выводиться ошибка 'Invalid CRON expression. Use 'help' for examples.'"
+        - "Ввод пустого заголовка: должна выводиться ошибка 'Title cannot be empty.'"
+        - "Проверка, что NextOccurrence вычисляется корректно"
+  
+  expected_outcome:
+    - "Метод AddEvent() имеет улучшенную читаемость за счёт выделения логики валидации и создания события"
+    - "Внешнее поведение метода полностью сохранено (те же сообщения, та же логика обработки)"
+    - "Новые методы ValidateCronExpression и CreateCalendarEvent могут быть повторно использованы"
+    - "Код лучше подготовлен для будущего модульного тестирования"
+    - "Допущения задокументированы для понимания ограничений рефакторинга"
+  
+  rules_applied:
+    - "logic-protection-001: Защита текстового меню (рефакторинг не затрагивает защищённые компоненты)"
+    - "logic-protection-003: Защита формата вывода (сохранены все строки вывода)"
+    - "assumption-001: Обязательное раскрытие допущений"
+    - "assumption-002: Формат представления допущений"
+    - "assumption-004: Проверка допущений перед реализацией"

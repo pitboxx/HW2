@@ -1,0 +1,129 @@
+# Сценарий добавления новой функциональности в CalendarApp
+# SourceCraft Code Assistant - Пример сценария
+# Версия: 1.0
+# Дата: 2026-05-17
+
+scenario:
+  id: "scenario-add-functionality-001"
+  name: "Добавление новой команды меню для поиска событий"
+  description: "Пример добавления новой функциональности (команда меню '7' для поиска событий по ключевому слову) с соблюдением всех правил проекта"
+  context:
+    project: "CalendarApp"
+    current_state: "Приложение имеет текстовое меню с командами 1-6, 0, help"
+    goal: "Добавить команду '7' для поиска событий по ключевому слову без нарушения защищённой логики меню"
+  
+  steps:
+    - step: 1
+      action: "Анализ защищённой логики"
+      description: "Проверить правила защиты логики (logic-protection-001, logic-protection-004) для определения допустимых изменений"
+      checkpoints:
+        - "Убедиться, что добавление новой команды с новым номером разрешено (см. allowed_modifications в logic-protection-004)"
+        - "Проверить, что не изменяются существующие команды 1-6, 0, help"
+        - "Убедиться, что не модифицируются защищённые компоненты (PrintMenu(), while loop, switch statement)"
+    
+    - step: 2
+      action: "Документирование допущений"
+      description: "Создать раздел допущений согласно assumption-001"
+      template: |
+        ## Допущения при реализации
+        
+        ### Допущение: Формат вывода результатов поиска
+        - **Контекст**: Реализация команды поиска событий по ключевому слову
+        - **Содержание**: Предполагается, что результаты поиска будут выводиться в том же формате, что и список всех событий (команда 1)
+        - **Обоснование**: Единообразие вывода улучшает пользовательский опыт
+        - **Альтернативы**: Специальный форматированный вывод с подсветкой ключевых слов (требует больше усилий)
+        
+        ### Допущение: Чувствительность к регистру при поиске
+        - **Контекст**: Реализация поиска по заголовку события
+        - **Содержание**: Поиск будет регистронезависимым для удобства пользователей
+        - **Обоснование**: Большинство пользователей не ожидает чувствительности к регистру при поиске
+        - **Альтернативы**: Регистрозависимый поиск (более точный), поиск с поддержкой опций
+    
+    - step: 3
+      action: "Реализация новой функциональности"
+      description: "Добавить новый case в switch (input) в Program.cs и реализовать метод SearchEvents()"
+      code_examples:
+        - location: "CalendarApp/Program.cs"
+          before: |
+            case "6":
+                await AddSampleEvents();
+                break;
+            case "0":
+                Exit();
+                break;
+          after: |
+            case "6":
+                await AddSampleEvents();
+                break;
+            case "7":
+                await SearchEvents();
+                break;
+            case "0":
+                Exit();
+                break;
+        - location: "CalendarApp/Program.cs (новый метод)"
+          implementation: |
+            private static async Task SearchEvents()
+            {
+                Console.Write("Enter search keyword: ");
+                var keyword = Console.ReadLine();
+                if (string.IsNullOrWhiteSpace(keyword))
+                {
+                    Console.WriteLine("Keyword cannot be empty.");
+                    return;
+                }
+                
+                var events = await _storage.GetAllEvents();
+                var matchingEvents = events.Where(e => 
+                    e.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
+                    e.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                ).ToList();
+                
+                if (matchingEvents.Count == 0)
+                {
+                    Console.WriteLine($"No events found matching '{keyword}'.");
+                    return;
+                }
+                
+                Console.WriteLine($"Found {matchingEvents.Count} event(s):");
+                foreach (var ev in matchingEvents)
+                {
+                    Console.WriteLine($"- {ev.Title} (ID: {ev.Id}, Next: {ev.NextOccurrence?.ToString("yyyy-MM-dd HH:mm") ?? "N/A"})");
+                }
+            }
+    
+    - step: 4
+      action: "Обновление меню"
+      description: "Добавить новую команду в вывод PrintMenu()"
+      code_example:
+        location: "CalendarApp/Program.cs (метод PrintMenu)"
+        before: |
+          Console.WriteLine("6. Add sample events");
+          Console.WriteLine("0. Exit");
+          Console.WriteLine("help - CRON expression examples");
+        after: |
+          Console.WriteLine("6. Add sample events");
+          Console.WriteLine("7. Search events by keyword");
+          Console.WriteLine("0. Exit");
+          Console.WriteLine("help - CRON expression examples")
+    
+    - step: 5
+      action: "Проверка на соответствие правилам"
+      description: "Убедиться, что изменения не нарушают защищённую логику"
+      validation:
+        - "Проверить, что номер команды '7' не конфликтует с существующими"
+        - "Убедиться, что формат вывода меню сохранён (=== Menu ===)"
+        - "Проверить, что обработка команды '7' добавлена в switch, но не изменяет обработку других команд"
+        - "Убедиться, что инициализация сервисов не затронута"
+  
+  expected_outcome:
+    - "Пользователь может ввести '7' для поиска событий по ключевому слову"
+    - "Существующие команды 1-6, 0, help работают без изменений"
+    - "Формат меню соответствует оригинальному стилю"
+    - "Допущения задокументированы для будущих изменений"
+  
+  rules_applied:
+    - "logic-protection-001: Защита текстового меню (разрешено добавление новых команд)"
+    - "logic-protection-004: Защита команд меню (не изменены существующие команды)"
+    - "assumption-001: Обязательное раскрытие допущений"
+    - "assumption-002: Формат представления допущений"

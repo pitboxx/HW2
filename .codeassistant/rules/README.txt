@@ -1,0 +1,1 @@
+Rules directory for SourceCraft Code Assistant

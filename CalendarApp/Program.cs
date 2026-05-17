@@ -25,6 +25,9 @@ namespace CalendarApp
             _cronService = new CronService();
             _calendarService = new CalendarService(_storage, _cronService);
             
+            // Вот сейчас я редактирую здесь! - Добавление обработки уведомлений о событиях
+            _calendarService.EventTriggered += OnEventTriggered;
+            
             // Start the calendar service (checks every 10 seconds)
             _calendarService.StartChecking(10);
             
@@ -57,6 +60,10 @@ namespace CalendarApp
                     case "6":
                         await AddSampleEvents();
                         break;
+                    // Вот сейчас я редактирую здесь! - Добавление новой команды редактирования события
+                    case "7":
+                        await EditEvent();
+                        break;
                     case "0":
                         Exit();
                         break;
@@ -79,6 +86,8 @@ namespace CalendarApp
             Console.WriteLine("4. View upcoming events");
             Console.WriteLine("5. Test CRON expression");
             Console.WriteLine("6. Add sample events");
+            // Вот сейчас я редактирую здесь! - Добавление пункта меню для редактирования событий
+            Console.WriteLine("7. Edit event");
             Console.WriteLine("0. Exit");
             Console.WriteLine("Type 'help' for CRON expression examples");
             Console.Write("Select option: ");
@@ -192,6 +201,77 @@ namespace CalendarApp
             else
             {
                 Console.WriteLine("Cancelled.");
+            }
+        }
+        
+        // Вот сейчас я редактирую здесь! - Добавление метода редактирования события
+        static async Task EditEvent()
+        {
+            if (_calendarService == null || _cronService == null) return;
+            
+            Console.WriteLine("\n=== Edit Event ===");
+            
+            var events = await _calendarService.GetAllEventsAsync();
+            if (events.Count == 0)
+            {
+                Console.WriteLine("No events to edit.");
+                return;
+            }
+            
+            Console.WriteLine("Available events:");
+            for (int i = 0; i < events.Count; i++)
+            {
+                Console.WriteLine($"{i + 1}. {events[i].Title} (ID: {events[i].Id})");
+            }
+            
+            Console.Write("Enter event number to edit (or 0 to cancel): ");
+            if (!int.TryParse(Console.ReadLine(), out int choice) || choice <= 0 || choice > events.Count)
+            {
+                Console.WriteLine("Cancelled.");
+                return;
+            }
+            
+            var selectedEvent = events[choice - 1];
+            Console.WriteLine($"\nEditing event: {selectedEvent.Title}");
+            Console.WriteLine("Leave field empty to keep current value.");
+            
+            Console.Write($"New title [{selectedEvent.Title}]: ");
+            var newTitle = Console.ReadLine();
+            
+            Console.Write($"New description [{selectedEvent.Description}]: ");
+            var newDescription = Console.ReadLine();
+            
+            Console.Write($"New CRON expression [{selectedEvent.CronExpression}]: ");
+            var newCronExpression = Console.ReadLine();
+            
+            Console.Write($"Active status (true/false) [{selectedEvent.IsActive}]: ");
+            var activeInput = Console.ReadLine();
+            bool? newIsActive = null;
+            if (!string.IsNullOrWhiteSpace(activeInput) && bool.TryParse(activeInput, out bool activeValue))
+            {
+                newIsActive = activeValue;
+            }
+            
+            // Use current values if input is empty
+            var finalTitle = string.IsNullOrWhiteSpace(newTitle) ? selectedEvent.Title : newTitle;
+            var finalDescription = string.IsNullOrWhiteSpace(newDescription) ? selectedEvent.Description : newDescription;
+            var finalCronExpression = string.IsNullOrWhiteSpace(newCronExpression) ? selectedEvent.CronExpression : newCronExpression;
+            
+            var success = await _calendarService.UpdateEventAsync(
+                selectedEvent.Id,
+                finalTitle != selectedEvent.Title ? finalTitle : null,
+                finalDescription != selectedEvent.Description ? finalDescription : null,
+                finalCronExpression != selectedEvent.CronExpression ? finalCronExpression : null,
+                newIsActive
+            );
+            
+            if (success)
+            {
+                Console.WriteLine("Event updated successfully!");
+            }
+            else
+            {
+                Console.WriteLine("Failed to update event.");
             }
         }
         
@@ -310,6 +390,14 @@ namespace CalendarApp
                 Console.WriteLine("No events found. Adding sample events...\n");
                 await AddSampleEvents();
             }
+        }
+        
+        // Вот сейчас я редактирую здесь! - Обработчик уведомлений о событиях
+        private static void OnEventTriggered(object? sender, CalendarApp.Models.CalendarEvent e)
+        {
+            // После уведомления выводим меню заново
+            Console.WriteLine(); // Пустая строка для отделения
+            PrintMenu();
         }
         
         static void Exit()

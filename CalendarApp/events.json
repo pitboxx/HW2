@@ -4,7 +4,7 @@
     "title": "Morning Standup",
     "description": "Daily team meeting",
     "cronExpression": "0 9 * * *",
-    "lastTriggered": null,
+    "lastTriggered": "2026-05-17T17:52:20.2057148Z",
     "createdAt": "2026-05-16T16:29:21.1313902Z",
     "isActive": true
   },
@@ -13,7 +13,7 @@
     "title": "Test Notification",
     "description": "Test event that triggers every 5 minutes",
     "cronExpression": "*/5 * * * *",
-    "lastTriggered": "2026-05-16T16:35:00.403783Z",
+    "lastTriggered": "2026-05-17T18:00:07.4572276Z",
     "createdAt": "2026-05-16T16:29:21.1680227Z",
     "isActive": true
   },
@@ -40,7 +40,7 @@
     "title": "New",
     "description": "New",
     "cronExpression": "*/5 * * * *",
-    "lastTriggered": "2026-05-16T16:35:00.42207Z",
+    "lastTriggered": "2026-05-17T18:00:07.4663372Z",
     "createdAt": "2026-05-16T16:33:25.4867863Z",
     "isActive": true
   }
